@@ -18,7 +18,7 @@ func main() {
 	//Since it a StringVar method, it just gives us the variable by namespace simply
 
 	var obj string
-	flag.StringVar(&obj, "object", "", "Kind of k8s resource")
+	flag.StringVar(&obj, "object", "Pod", "Kind of k8s resource")
 	flag.Parse()
 
 	clientset, err := kube.NewClientset()
