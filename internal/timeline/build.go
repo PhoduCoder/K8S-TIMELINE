@@ -1,0 +1,147 @@
+package timeline
+
+import (
+	"context"
+	"fmt"
+	"sort"
+
+	appsv1 "k8s.io/api/apps/v1"
+	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/client-go/kubernetes"
+)
+
+func Build(ctx context.Context, clientset *kubernetes.Clientset) ([]Entry, error) {
+	var out []Entry
+
+	if err := addNamespaces(ctx, clientset, &out); err != nil {
+		return nil, err
+	}
+	if err := addPods(ctx, clientset, &out); err != nil {
+		return nil, err
+	}
+	if err := addDeployments(ctx, clientset, &out); err != nil {
+		return nil, err
+	}
+	if err := addServices(ctx, clientset, &out); err != nil {
+		return nil, err
+	}
+	if err := addConfigMap(ctx, clientset, &out); err != nil {
+		return nil, err
+	}
+
+	sort.Slice(out, func(i, j int) bool {
+		return out[i].Time.Before(out[j].Time)
+	})
+
+	return out, nil
+}
+
+func addConfigMap(ctx context.Context, clientset *kubernetes.Clientset, out *[]Entry) error {
+	list, err := clientset.CoreV1().ConfigMaps("default").List(ctx, metav1ListOptions())
+	if err != nil {
+		return fmt.Errorf("list configmaps encountered error: %w", err)
+	}
+
+	for _, cm := range list.Items {
+		*out = append(*out, fromConfigmap(cm))
+	}
+	return nil
+}
+
+func addNamespaces(ctx context.Context, clientset *kubernetes.Clientset, out *[]Entry) error {
+	list, err := clientset.CoreV1().Namespaces().List(ctx, metav1ListOptions())
+	if err != nil {
+		return fmt.Errorf("list namespaces: %w", err)
+	}
+
+	for _, ns := range list.Items {
+		*out = append(*out, fromNamespace(ns))
+	}
+	return nil
+}
+
+func addPods(ctx context.Context, clientset *kubernetes.Clientset, out *[]Entry) error {
+	list, err := clientset.CoreV1().Pods("").List(ctx, metav1ListOptions())
+	if err != nil {
+		return fmt.Errorf("list pods: %w", err)
+	}
+
+	for _, pod := range list.Items {
+		*out = append(*out, fromPod(pod))
+	}
+	return nil
+}
+
+func addDeployments(ctx context.Context, clientset *kubernetes.Clientset, out *[]Entry) error {
+	list, err := clientset.AppsV1().Deployments("").List(ctx, metav1ListOptions())
+	if err != nil {
+		return fmt.Errorf("list deployments: %w", err)
+	}
+
+	for _, d := range list.Items {
+		*out = append(*out, fromDeployment(d))
+	}
+	return nil
+}
+
+func addServices(ctx context.Context, clientset *kubernetes.Clientset, out *[]Entry) error {
+	list, err := clientset.CoreV1().Services("").List(ctx, metav1ListOptions())
+	if err != nil {
+		return fmt.Errorf("list services: %w", err)
+	}
+
+	for _, s := range list.Items {
+		*out = append(*out, fromService(s))
+	}
+	return nil
+}
+
+func fromNamespace(ns corev1.Namespace) Entry {
+	return Entry{
+		Time:      ns.CreationTimestamp.Time,
+		Kind:      "Namespace",
+		Namespace: ns.Name,
+		Name:      ns.Name,
+	}
+}
+
+func fromPod(pod corev1.Pod) Entry {
+	return Entry{
+		Time:      pod.CreationTimestamp.Time,
+		Kind:      "Pod",
+		Namespace: pod.Namespace,
+		Name:      pod.Name,
+	}
+}
+
+func fromDeployment(d appsv1.Deployment) Entry {
+	return Entry{
+		Time:      d.CreationTimestamp.Time,
+		Kind:      "Deployment",
+		Namespace: d.Namespace,
+		Name:      d.Name,
+	}
+}
+
+func fromService(s corev1.Service) Entry {
+	return Entry{
+		Time:      s.CreationTimestamp.Time,
+		Kind:      "Service",
+		Namespace: s.Namespace,
+		Name:      s.Name,
+	}
+}
+
+func fromConfigmap(cm corev1.ConfigMap) Entry {
+	return Entry{
+		Time:      cm.CreationTimestamp.Time,
+		Kind:      "ConfigMap",
+		Namespace: cm.Namespace,
+		Name:      cm.Name,
+	}
+}
+
+func metav1ListOptions() metav1.ListOptions {
+	return metav1.ListOptions{}
+}
