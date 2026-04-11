@@ -15,11 +15,11 @@ func main() {
 	ctx := context.Background()
 
 	var namespace string
-	flag.StringVar(&namespace, "namespace", "", "namespace to filter")
+	flag.StringVar(&namespace, "namespace", "demo", "namespace to filter")
 	//Since it a StringVar method, it just gives us the variable by namespace simply
 
 	var obj string
-	flag.StringVar(&obj, "object", "Pod", "Kind of k8s resource -- Use Pod, Service, ConfigMap, Deployment")
+	flag.StringVar(&obj, "object", "", "Kind of k8s resource -- Use Pod, Service, ConfigMap, Deployment")
 	flag.Parse()
 
 	clientset, err := kube.NewClientset()
