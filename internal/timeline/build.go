@@ -11,7 +11,7 @@ import (
 	"k8s.io/client-go/kubernetes"
 )
 
-func Build(ctx context.Context, clientset *kubernetes.Clientset) ([]Entry, error) {
+func Build(ctx context.Context, clientset *kubernetes.Clientset, namespace string, obj string) ([]Entry, error) {
 	var out []Entry
 
 	if err := addNamespaces(ctx, clientset, &out); err != nil {
@@ -33,6 +33,29 @@ func Build(ctx context.Context, clientset *kubernetes.Clientset) ([]Entry, error
 	sort.Slice(out, func(i, j int) bool {
 		return out[i].Time.Before(out[j].Time)
 	})
+
+	//If namespace was passed, then we take the output and
+	//check output for objects with filtered list and then pass
+	// them only by updating the new out as filtered
+	if namespace != "" {
+		var filtered []Entry
+		for _, e := range out {
+			if e.Namespace == namespace {
+				filtered = append(filtered, e)
+			}
+		}
+		out = filtered
+	}
+
+	if obj != "" {
+		var filtered_obj []Entry
+		for _, e := range out {
+			if e.Kind == obj {
+				filtered_obj = append(filtered_obj, e)
+			}
+		}
+		out = filtered_obj
+	}
 
 	return out, nil
 }
