@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 
+	"github.com/PhoduCoder/k8s-timeline/internal/helpers"
 	"github.com/PhoduCoder/k8s-timeline/internal/kube"
 	"github.com/PhoduCoder/k8s-timeline/internal/timeline"
 )
@@ -31,11 +32,12 @@ func main() {
 		log.Fatalf("build timeline failed: %v", err)
 	}
 
-	fmt.Printf("%-25s %-15s %-20s %-40s\n", "TIME", "KIND", "NAMESPACE", "NAME")
+	fmt.Printf("%-25s %-15s %-12s %-20s %-40s\n", "TIME", "AGE", "KIND", "NAMESPACE", "NAME")
 	for _, e := range entries {
 		fmt.Printf(
-			"%-25s %-15s %-20s %-40s\n",
+			"%-25s %-15s %-12s %-20s %-40s\n",
 			e.Time.Format("2006-01-02 15:04:05"),
+			helpers.HumanAge(e.Time),
 			e.Kind,
 			e.Namespace,
 			e.Name,
