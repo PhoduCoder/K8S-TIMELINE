@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"flag"
 	"fmt"
 	"log"
 
@@ -12,10 +11,6 @@ import (
 
 func main() {
 	ctx := context.Background()
-
-	var namespace string
-	flag.StringVar(&namespace, "namespace", "", "namespace to filter")
-	flag.Parse()
 
 	clientset, err := kube.NewClientset()
 	if err != nil {
@@ -27,11 +22,9 @@ func main() {
 		log.Fatalf("build timeline failed: %v", err)
 	}
 
-	fmt.Printf("%-25s %-15s %-20s %-40s\n", "TIME", "KIND", "NAMESPACE", "NAME")
 	for _, e := range entries {
-		fmt.Printf(
-			"%-25s %-15s %-20s %-40s\n",
-			e.Time.Format("2006-01-02 15:04:05"),
+		fmt.Printf("%s\t%s\t%s\t%s\n",
+			e.Time.Format("2006-01-02T15:04:05Z07:00"),
 			e.Kind,
 			e.Namespace,
 			e.Name,

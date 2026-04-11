@@ -38,7 +38,7 @@ func Build(ctx context.Context, clientset *kubernetes.Clientset) ([]Entry, error
 }
 
 func addConfigMap(ctx context.Context, clientset *kubernetes.Clientset, out *[]Entry) error {
-	list, err := clientset.CoreV1().ConfigMaps("default").List(ctx, metav1ListOptions())
+	list, err := clientset.CoreV1().ConfigMaps("").List(ctx, metav1ListOptions())
 	if err != nil {
 		return fmt.Errorf("list configmaps encountered error: %w", err)
 	}
