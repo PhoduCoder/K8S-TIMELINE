@@ -11,7 +11,7 @@ import (
 	"k8s.io/client-go/kubernetes"
 )
 
-func Build(ctx context.Context, clientset *kubernetes.Clientset) ([]Entry, error) {
+func Build(ctx context.Context, clientset *kubernetes.Clientset, namespace string, obj string) ([]Entry, error) {
 	var out []Entry
 
 	if err := addNamespaces(ctx, clientset, &out); err != nil {
@@ -29,16 +29,42 @@ func Build(ctx context.Context, clientset *kubernetes.Clientset) ([]Entry, error
 	if err := addConfigMap(ctx, clientset, &out); err != nil {
 		return nil, err
 	}
+	if err := addEvents(ctx, clientset, &out); err != nil {
+		return nil, err
+	}
 
 	sort.Slice(out, func(i, j int) bool {
 		return out[i].Time.Before(out[j].Time)
 	})
 
+	//If namespace was passed, then we take the output and
+	//check output for objects with filtered list and then pass
+	// them only by updating the new out as filtered
+	if namespace != "" {
+		var filtered []Entry
+		for _, e := range out {
+			if e.Namespace == namespace {
+				filtered = append(filtered, e)
+			}
+		}
+		out = filtered
+	}
+
+	if obj != "" {
+		var filtered_obj []Entry
+		for _, e := range out {
+			if e.Kind == obj {
+				filtered_obj = append(filtered_obj, e)
+			}
+		}
+		out = filtered_obj
+	}
+
 	return out, nil
 }
 
 func addConfigMap(ctx context.Context, clientset *kubernetes.Clientset, out *[]Entry) error {
-	list, err := clientset.CoreV1().ConfigMaps("default").List(ctx, metav1ListOptions())
+	list, err := clientset.CoreV1().ConfigMaps("").List(ctx, metav1ListOptions())
 	if err != nil {
 		return fmt.Errorf("list configmaps encountered error: %w", err)
 	}
@@ -95,6 +121,32 @@ func addServices(ctx context.Context, clientset *kubernetes.Clientset, out *[]En
 		*out = append(*out, fromService(s))
 	}
 	return nil
+}
+
+func addEvents(ctx context.Context, clientset *kubernetes.Clientset, out *[]Entry) error {
+	list, err := clientset.CoreV1().Events("").List(ctx, metav1ListOptions())
+	if err != nil {
+		return fmt.Errorf("list events: %w", err)
+	}
+
+	for _, e := range list.Items {
+		*out = append(*out, fromEvent(e))
+	}
+
+	return nil
+}
+
+func fromEvent(e corev1.Event) Entry {
+	return Entry{
+		Time:         e.CreationTimestamp.Time,
+		Kind:         "Event",
+		Namespace:    e.Namespace,
+		Name:         e.InvolvedObject.Name,
+		EventType:    e.Type,
+		Reason:       e.Reason,
+		Message:      e.Message,
+		InvolvedKind: e.InvolvedObject.Kind,
+	}
 }
 
 func fromNamespace(ns corev1.Namespace) Entry {
