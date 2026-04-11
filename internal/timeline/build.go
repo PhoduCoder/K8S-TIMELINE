@@ -29,6 +29,9 @@ func Build(ctx context.Context, clientset *kubernetes.Clientset, namespace strin
 	if err := addConfigMap(ctx, clientset, &out); err != nil {
 		return nil, err
 	}
+	if err := addEvents(ctx, clientset, &out); err != nil {
+		return nil, err
+	}
 
 	sort.Slice(out, func(i, j int) bool {
 		return out[i].Time.Before(out[j].Time)
@@ -118,6 +121,32 @@ func addServices(ctx context.Context, clientset *kubernetes.Clientset, out *[]En
 		*out = append(*out, fromService(s))
 	}
 	return nil
+}
+
+func addEvents(ctx context.Context, clientset *kubernetes.Clientset, out *[]Entry) error {
+	list, err := clientset.CoreV1().Events("").List(ctx, metav1ListOptions())
+	if err != nil {
+		return fmt.Errorf("list events: %w", err)
+	}
+
+	for _, e := range list.Items {
+		*out = append(*out, fromEvent(e))
+	}
+
+	return nil
+}
+
+func fromEvent(e corev1.Event) Entry {
+	return Entry{
+		Time:         e.CreationTimestamp.Time,
+		Kind:         "Event",
+		Namespace:    e.Namespace,
+		Name:         e.InvolvedObject.Name,
+		EventType:    e.Type,
+		Reason:       e.Reason,
+		Message:      e.Message,
+		InvolvedKind: e.InvolvedObject.Kind,
+	}
 }
 
 func fromNamespace(ns corev1.Namespace) Entry {

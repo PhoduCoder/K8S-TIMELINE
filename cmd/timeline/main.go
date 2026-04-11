@@ -32,15 +32,18 @@ func main() {
 		log.Fatalf("build timeline failed: %v", err)
 	}
 
-	fmt.Printf("%-25s %-15s %-12s %-20s %-40s\n", "TIME", "AGE", "KIND", "NAMESPACE", "NAME")
+	fmt.Printf("%-20s %-10s %-12s %-15s %-25s %-15s %-20s %s \n", "TIME", "AGE", "KIND", "NAMESPACE", "NAME", "ETYPE", "REASON", "MESSAGE")
 	for _, e := range entries {
 		fmt.Printf(
-			"%-25s %-15s %-12s %-20s %-40s\n",
+			"%-20s %-10s %-12s %-15s %-25s %-15s %-20s %s \n",
 			e.Time.Format("2006-01-02 15:04:05"),
 			helpers.HumanAge(e.Time),
 			e.Kind,
 			e.Namespace,
 			e.Name,
+			e.EventType,
+			e.Reason,
+			e.Message,
 		)
 	}
 }
