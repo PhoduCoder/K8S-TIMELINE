@@ -1,0 +1,9 @@
+#Each feature is a new branch 
+
+git checkout -b feature/first-iteration
+git add *
+git commit -m "MSG"
+git push -u origin feature/first-iteration [To push to remote new feature ]
+
+#To unstage after doing a git add 
+git restore --staged .

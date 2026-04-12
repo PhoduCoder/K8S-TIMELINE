@@ -20,6 +20,9 @@ func main() {
 
 	var obj string
 	flag.StringVar(&obj, "object", "", "Kind of k8s resource -- Use Pod, Service, ConfigMap, Deployment")
+	var since string
+
+	flag.StringVar(&since, "since", "", "show only entries newer than this duration, e.g. 10m, 1h, 24h, 96h")
 	flag.Parse()
 
 	clientset, err := kube.NewClientset()
@@ -27,7 +30,7 @@ func main() {
 		log.Fatalf("client init failed: %v", err)
 	}
 
-	entries, err := timeline.Build(ctx, clientset, namespace, obj)
+	entries, err := timeline.Build(ctx, clientset, namespace, obj, since)
 	if err != nil {
 		log.Fatalf("build timeline failed: %v", err)
 	}

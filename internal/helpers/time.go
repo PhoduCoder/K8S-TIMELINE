@@ -19,3 +19,12 @@ func HumanAge(t time.Time) string {
 		return fmt.Sprintf("%dd ago", int(d.Hours()/24))
 	}
 }
+
+func CutoffFromSince(since string) (time.Time, error) {
+	duration, err := time.ParseDuration(since)
+	if err != nil {
+		return time.Time{}, err
+	}
+
+	return time.Now().Add(-duration), nil
+}

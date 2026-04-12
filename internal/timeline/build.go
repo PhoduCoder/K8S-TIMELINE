@@ -5,13 +5,14 @@ import (
 	"fmt"
 	"sort"
 
+	"github.com/PhoduCoder/k8s-timeline/internal/helpers"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
 )
 
-func Build(ctx context.Context, clientset *kubernetes.Clientset, namespace string, obj string) ([]Entry, error) {
+func Build(ctx context.Context, clientset *kubernetes.Clientset, namespace string, kind string, since string) ([]Entry, error) {
 	var out []Entry
 
 	if err := addNamespaces(ctx, clientset, &out); err != nil {
@@ -50,14 +51,29 @@ func Build(ctx context.Context, clientset *kubernetes.Clientset, namespace strin
 		out = filtered
 	}
 
-	if obj != "" {
-		var filtered_obj []Entry
+	if kind != "" {
+		var filtered_kind []Entry
 		for _, e := range out {
-			if e.Kind == obj {
-				filtered_obj = append(filtered_obj, e)
+			if e.Kind == kind {
+				filtered_kind = append(filtered_kind, e)
 			}
 		}
-		out = filtered_obj
+		out = filtered_kind
+	}
+
+	if since != "" {
+		cutoff, err := helpers.CutoffFromSince(since)
+		if err != nil {
+			return nil, fmt.Errorf("invalid since value %q: %w", since, err)
+		}
+
+		var filteredSince []Entry
+		for _, e := range out {
+			if e.Time.After(cutoff) {
+				filteredSince = append(filteredSince, e)
+			}
+		}
+		out = filteredSince
 	}
 
 	return out, nil
@@ -130,6 +146,10 @@ func addEvents(ctx context.Context, clientset *kubernetes.Clientset, out *[]Entr
 	}
 
 	for _, e := range list.Items {
+		//Avoid junk/system events
+		if e.InvolvedObject.Name == "" {
+			continue
+		}
 		*out = append(*out, fromEvent(e))
 	}
 
@@ -141,7 +161,7 @@ func fromEvent(e corev1.Event) Entry {
 		Time:         e.CreationTimestamp.Time,
 		Kind:         "Event",
 		Namespace:    e.Namespace,
-		Name:         e.InvolvedObject.Name,
+		Name:         fmt.Sprintf("%s/%s", e.InvolvedObject.Kind, e.InvolvedObject.Name),
 		EventType:    e.Type,
 		Reason:       e.Reason,
 		Message:      e.Message,
