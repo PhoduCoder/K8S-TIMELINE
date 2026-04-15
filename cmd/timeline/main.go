@@ -25,18 +25,24 @@ func main() {
 	flag.StringVar(&since, "since", "", "show only entries newer than this duration, e.g. 10m, 1h, 24h, 96h")
 	flag.Parse()
 
+	opts := timeline.FilterOptions{
+		Namespace: namespace,
+		Kind:      obj,
+		Since:     since,
+	}
+
 	clientset, err := kube.NewClientset()
 	if err != nil {
 		log.Fatalf("client init failed: %v", err)
 	}
 
-	entries, err := timeline.Build(ctx, clientset, namespace, obj, since)
+	entries, err := timeline.Build(ctx, clientset, opts)
 	if err != nil {
 		log.Fatalf("build timeline failed: %v", err)
 	}
 
 	for _, e := range entries {
-		if e.Kind == "Event" {
+		if e.Kind == opts.Kind {
 			fmt.Printf("%-20s %-10s %-12s %-15s %-25s %-15s %-20s %s\n",
 				e.Time.Format("2006-01-02 15:04:05"),
 				helpers.HumanAge(e.Time),

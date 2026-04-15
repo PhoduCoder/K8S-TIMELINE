@@ -12,3 +12,12 @@ type Entry struct {
 	Message      string
 	InvolvedKind string
 }
+
+type FilterOptions struct {
+	Namespace string
+	Kind      string
+	Since     string
+}
+
+//https://pkg.go.dev/k8s.io/api/core/v1#Event
+//Figuring out for Events

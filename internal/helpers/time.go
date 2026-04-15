@@ -20,6 +20,7 @@ func HumanAge(t time.Time) string {
 	}
 }
 
+// just returning time since a particular period
 func CutoffFromSince(since string) (time.Time, error) {
 	duration, err := time.ParseDuration(since)
 	if err != nil {

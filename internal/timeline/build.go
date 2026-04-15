@@ -12,7 +12,7 @@ import (
 	"k8s.io/client-go/kubernetes"
 )
 
-func Build(ctx context.Context, clientset *kubernetes.Clientset, namespace string, kind string, since string) ([]Entry, error) {
+func Build(ctx context.Context, clientset *kubernetes.Clientset, opts FilterOptions) ([]Entry, error) {
 	var out []Entry
 
 	if err := addNamespaces(ctx, clientset, &out); err != nil {
@@ -41,30 +41,30 @@ func Build(ctx context.Context, clientset *kubernetes.Clientset, namespace strin
 	//If namespace was passed, then we take the output and
 	//check output for objects with filtered list and then pass
 	// them only by updating the new out as filtered
-	if namespace != "" {
+	if opts.Namespace != "" {
 		var filtered []Entry
 		for _, e := range out {
-			if e.Namespace == namespace {
+			if e.Namespace == opts.Namespace {
 				filtered = append(filtered, e)
 			}
 		}
 		out = filtered
 	}
 
-	if kind != "" {
+	if opts.Kind != "" {
 		var filtered_kind []Entry
 		for _, e := range out {
-			if e.Kind == kind {
+			if e.Kind == opts.Kind {
 				filtered_kind = append(filtered_kind, e)
 			}
 		}
 		out = filtered_kind
 	}
 
-	if since != "" {
-		cutoff, err := helpers.CutoffFromSince(since)
+	if opts.Since != "" {
+		cutoff, err := helpers.CutoffFromSince(opts.Since)
 		if err != nil {
-			return nil, fmt.Errorf("invalid since value %q: %w", since, err)
+			return nil, fmt.Errorf("invalid since value %q: %w", opts.Since, err)
 		}
 
 		var filteredSince []Entry
