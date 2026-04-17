@@ -20,20 +20,30 @@ func main() {
 
 	var obj string
 	flag.StringVar(&obj, "object", "", "Kind of k8s resource -- Use Pod, Service, ConfigMap, Deployment")
-	var since string
 
+	var since string
 	flag.StringVar(&since, "since", "", "show only entries newer than this duration, e.g. 10m, 1h, 24h, 96h")
+
+	var watch bool
+	flag.BoolVar(&watch, "watch", false, "To enable streaming or not ")
 	flag.Parse()
 
 	opts := timeline.FilterOptions{
 		Namespace: namespace,
 		Kind:      obj,
 		Since:     since,
+		Watch:     watch,
 	}
 
 	clientset, err := kube.NewClientset()
 	if err != nil {
 		log.Fatalf("client init failed: %v", err)
+	}
+
+	if opts.Watch == true {
+		if err := timeline.WatchPods(ctx, clientset); err != nil {
+			return
+		}
 	}
 
 	entries, err := timeline.Build(ctx, clientset, opts)

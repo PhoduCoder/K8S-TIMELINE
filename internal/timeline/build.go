@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"sort"
+	"time"
 
 	"github.com/PhoduCoder/k8s-timeline/internal/helpers"
 	appsv1 "k8s.io/api/apps/v1"
@@ -151,6 +152,30 @@ func addEvents(ctx context.Context, clientset *kubernetes.Clientset, out *[]Entr
 			continue
 		}
 		*out = append(*out, fromEvent(e))
+	}
+
+	return nil
+}
+
+func WatchPods(ctx context.Context, clientset *kubernetes.Clientset) error {
+	watcher, err := clientset.CoreV1().Pods("").Watch(ctx, metav1.ListOptions{})
+	if err != nil {
+		return err
+	}
+
+	for event := range watcher.ResultChan() {
+		pod, ok := event.Object.(*corev1.Pod)
+		if !ok {
+			continue
+		}
+
+		fmt.Printf(
+			"%s\t%s\t%s/%s\n",
+			time.Now().Format("2006-01-02 15:04:05"),
+			event.Type,
+			pod.Namespace,
+			pod.Name,
+		)
 	}
 
 	return nil
