@@ -17,7 +17,12 @@ type FilterOptions struct {
 	Namespace string
 	Kind      string
 	Since     string
+}
+
+type EventFilterOptions struct {
 	Watch     bool
+	Namespace string
+	Kind      string
 }
 
 //https://pkg.go.dev/k8s.io/api/core/v1#Event

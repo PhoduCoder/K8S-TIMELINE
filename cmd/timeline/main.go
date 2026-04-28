@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"time"
 
 	"github.com/PhoduCoder/k8s-timeline/internal/helpers"
 	"github.com/PhoduCoder/k8s-timeline/internal/kube"
@@ -12,7 +13,8 @@ import (
 )
 
 func main() {
-	ctx := context.Background()
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
 
 	var namespace string
 	flag.StringVar(&namespace, "namespace", "demo", "namespace to filter")
@@ -32,6 +34,11 @@ func main() {
 		Namespace: namespace,
 		Kind:      obj,
 		Since:     since,
+	}
+
+	watch_opts := timeline.EventFilterOptions{
+		Namespace: namespace,
+		Kind:      obj,
 		Watch:     watch,
 	}
 
@@ -40,37 +47,39 @@ func main() {
 		log.Fatalf("client init failed: %v", err)
 	}
 
-	if opts.Watch == true {
+	if watch_opts.Watch {
 		if err := timeline.WatchPods(ctx, clientset); err != nil {
-			return
+			log.Fatalf("Watch for pods failed: %v", err)
+		}
+		return
+	} else {
+		entries, err := timeline.Build(ctx, clientset, opts)
+		if err != nil {
+			log.Fatalf("build timeline failed: %v", err)
+		}
+
+		for _, e := range entries {
+			if e.Kind == opts.Kind {
+				fmt.Printf("%-20s %-10s %-12s %-15s %-25s %-15s %-20s %s\n",
+					e.Time.Format("2006-01-02 15:04:05"),
+					helpers.HumanAge(e.Time),
+					e.Kind,
+					e.Namespace,
+					e.Name,
+					e.EventType,
+					e.Reason,
+					e.Message,
+				)
+			} else {
+				fmt.Printf("%-20s %-10s %-12s %-15s %-25s\n",
+					e.Time.Format("2006-01-02 15:04:05"),
+					helpers.HumanAge(e.Time),
+					e.Kind,
+					e.Namespace,
+					e.Name,
+				)
+			}
 		}
 	}
 
-	entries, err := timeline.Build(ctx, clientset, opts)
-	if err != nil {
-		log.Fatalf("build timeline failed: %v", err)
-	}
-
-	for _, e := range entries {
-		if e.Kind == opts.Kind {
-			fmt.Printf("%-20s %-10s %-12s %-15s %-25s %-15s %-20s %s\n",
-				e.Time.Format("2006-01-02 15:04:05"),
-				helpers.HumanAge(e.Time),
-				e.Kind,
-				e.Namespace,
-				e.Name,
-				e.EventType,
-				e.Reason,
-				e.Message,
-			)
-		} else {
-			fmt.Printf("%-20s %-10s %-12s %-15s %-25s\n",
-				e.Time.Format("2006-01-02 15:04:05"),
-				helpers.HumanAge(e.Time),
-				e.Kind,
-				e.Namespace,
-				e.Name,
-			)
-		}
-	}
 }
