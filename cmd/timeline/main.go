@@ -48,7 +48,7 @@ func main() {
 	}
 
 	if watch_opts.Watch {
-		if err := timeline.WatchPods(ctx, clientset); err != nil {
+		if err := timeline.WatchPods(ctx, clientset, watch_opts); err != nil {
 			log.Fatalf("Watch for pods failed: %v", err)
 		}
 		return

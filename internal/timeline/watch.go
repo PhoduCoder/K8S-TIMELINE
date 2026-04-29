@@ -10,7 +10,7 @@ import (
 	"k8s.io/client-go/kubernetes"
 )
 
-func WatchPods(ctx context.Context, clientset *kubernetes.Clientset) error {
+func WatchPods(ctx context.Context, clientset *kubernetes.Clientset, watch_opts EventFilterOptions) error {
 	// watcher is a stream of events, channel
 	watcher, err := clientset.CoreV1().Pods("").Watch(ctx, metav1.ListOptions{})
 	if err != nil {
@@ -18,8 +18,13 @@ func WatchPods(ctx context.Context, clientset *kubernetes.Clientset) error {
 	}
 
 	for event := range watcher.ResultChan() {
+		//fmt.Println(event)
 		pod, ok := event.Object.(*corev1.Pod)
 		if !ok {
+			continue
+		}
+
+		if watch_opts.Namespace != "" && watch_opts.Namespace != pod.Namespace {
 			continue
 		}
 
